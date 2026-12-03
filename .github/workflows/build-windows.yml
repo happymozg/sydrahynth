@@ -1,7 +1,7 @@
 name: Build Windows
 
 on:
-  workflow_dispatch: # Позволяет запускать сборку вручную
+  workflow_dispatch:
   push:
     branches: [ main, master ]
 
@@ -13,24 +13,28 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
       with:
-        submodules: 'recursive' # Важно, если в проекте есть сабмодули
+        submodules: 'recursive'
 
     - name: Setup MSYS2
       uses: msys2/setup-msys2@v2
       with:
-        msystem: MINGW64
+        msystem: UCRT64  # Рекомендуется перейти на UCRT64, чтобы избежать предупреждений
         update: true
         install: >-
-          mingw-w64-x86_64-gcc
-          mingw-w64-x86_64-cmake
-          mingw-w64-x86_64-ninja
-          mingw-w64-x86_64-pkg-config
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-pkg-config
           git
 
-    - name: Fetch dependencies (пропускаем из-за ошибки патчей)
+    # --- Новый шаг: вручную клонируем dynarmic, чтобы обойти ошибку fetch-deps.sh ---
+    - name: Clone dynarmic manually
       shell: msys2 {0}
       run: |
-        echo "Skipping fetch-deps.sh due to patch failures."
+        mkdir -p external
+        # Клонируем официальный репозиторий dynarmic
+        # Примечание: если версия не совместима с sydrahynth, возможно, потребуется переключиться на конкретный коммит
+        git clone --recursive https://github.com/merryhime/dynarmic.git external/dynarmic
 
     - name: Configure CMake
       shell: msys2 {0}
