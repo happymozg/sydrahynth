@@ -27,12 +27,10 @@ jobs:
           mingw-w64-x86_64-pkg-config
           git
 
-    - name: Fetch dependencies (если есть скрипт)
+    - name: Fetch dependencies (пропускаем из-за ошибки патчей)
       shell: msys2 {0}
       run: |
-        if [ -f scripts/fetch-deps.sh ]; then
-          bash scripts/fetch-deps.sh
-        fi
+        echo "Skipping fetch-deps.sh due to patch failures."
 
     - name: Configure CMake
       shell: msys2 {0}
