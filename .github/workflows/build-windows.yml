@@ -1,0 +1,54 @@
+name: Build Windows
+
+on:
+  workflow_dispatch: # Позволяет запускать сборку вручную
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        submodules: 'recursive' # Важно, если в проекте есть сабмодули
+
+    - name: Setup MSYS2
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: MINGW64
+        update: true
+        install: >-
+          mingw-w64-x86_64-gcc
+          mingw-w64-x86_64-cmake
+          mingw-w64-x86_64-ninja
+          mingw-w64-x86_64-pkg-config
+          git
+
+    - name: Fetch dependencies (если есть скрипт)
+      shell: msys2 {0}
+      run: |
+        if [ -f scripts/fetch-deps.sh ]; then
+          bash scripts/fetch-deps.sh
+        fi
+
+    - name: Configure CMake
+      shell: msys2 {0}
+      run: |
+        cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+    - name: Build
+      shell: msys2 {0}
+      run: |
+        cmake --build build-release --config Release
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: Sydrahynth-Windows
+        path: |
+          build-release/Sydrahynth_artefacts/Release/VST3/
+          build-release/Sydrahynth_artefacts/Release/Standalone/
+        if-no-files-found: warn
